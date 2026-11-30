@@ -7,13 +7,13 @@
     :crossorigin="crossorigin"
     @load="updateStatus('connected')"
     @error="updateStatus('error')"
-  >
+  />
 </template>
 
 <script lang="ts">
+import { consola } from 'consola'
 import { Component, Mixins, Ref } from 'vue-property-decorator'
 import CameraMixin from '@/mixins/camera'
-import { consola } from 'consola'
 
 @Component({})
 export default class Uv4LMjpegCamera extends Mixins(CameraMixin) {
@@ -22,7 +22,7 @@ export default class Uv4LMjpegCamera extends Mixins(CameraMixin) {
 
   cameraImageSource = ''
 
-  startPlayback () {
+  startPlayback() {
     try {
       this.updateStatus('connecting')
 
@@ -38,7 +38,7 @@ export default class Uv4LMjpegCamera extends Mixins(CameraMixin) {
     }
   }
 
-  stopPlayback () {
+  stopPlayback() {
     this.updateStatus('disconnected')
     this.cameraImageSource = ''
     this.cameraImage.src = ''

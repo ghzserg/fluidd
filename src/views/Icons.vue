@@ -26,13 +26,13 @@
 
 <script lang="ts">
 import { Component, Mixins } from 'vue-property-decorator'
+import { Icons as AllIcons } from '@/globals'
 import StateMixin from '@/mixins/state'
-import { Icons } from '@/globals'
 
 @Component({})
-export default class Configure extends Mixins(StateMixin) {
-  get icons () {
-    return Object.keys(Icons)
+export default class Icons extends Mixins(StateMixin) {
+  get icons() {
+    return Object.keys(AllIcons)
   }
 }
 </script>

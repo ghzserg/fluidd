@@ -36,27 +36,27 @@ import StateMixin from '@/mixins/state'
 // Z-Mod: global print start flags in save_variables, as zmod_color writes them
 @Component({})
 export default class AfcPrintStartDialogZmod extends Mixins(StateMixin) {
-  get printer () {
+  get printer() {
     return this.$typedState.printer.printer
   }
 
-  get zmod (): boolean {
+  get zmod(): boolean {
     return this.printer.zmod_color != null
   }
 
-  get c5pro (): boolean {
+  get c5pro(): boolean {
     return this.printer['gcode_macro _CLIENT_VARIABLE']?.c5pro === true
   }
 
-  get leveling (): boolean {
+  get leveling(): boolean {
     return Number(this.printer.save_variables?.variables?.print_leveling) === 1
   }
 
-  get autoPa (): boolean {
+  get autoPa(): boolean {
     return Number(this.printer.save_variables?.variables?.print_autopa) === 1
   }
 
-  save (name: string, value: boolean) {
+  save(name: string, value: boolean) {
     this.sendGcode(`SAVE_VARIABLE VARIABLE=${name} VALUE=${value ? 1 : 0}`)
   }
 }
