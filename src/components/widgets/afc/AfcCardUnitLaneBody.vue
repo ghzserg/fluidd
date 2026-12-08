@@ -73,6 +73,7 @@
         >
           {{ afcLaneLabel(name).toUpperCase() }}
         </span>
+        <span v-if="afcZmod && spoolId">#{{ spoolId }}</span>
         <span class="font-weight-bold">
           {{ spoolMaterial || '--' }}
         </span>
@@ -169,7 +170,12 @@ export default class AfcCardUnitLaneBody extends Mixins(StateMixin, AfcMixin) {
     return this.laneInfo.spool
   }
 
+  get emptyZmodLane(): boolean {
+    return this.afcZmod && (this.lane?.load !== true || this.lane.prep !== true)
+  }
+
   get spoolRemainingWeight(): number | undefined {
+    if (this.emptyZmodLane) return this.spool?.remaining_weight ?? undefined
     return this.laneInfo.remainingWeight
   }
 
@@ -178,10 +184,12 @@ export default class AfcCardUnitLaneBody extends Mixins(StateMixin, AfcMixin) {
   }
 
   get spoolPercent(): number {
+    if (this.emptyZmodLane && !this.spoolId) return 0
     return this.laneInfo.spoolPercent
   }
 
   get spoolMaterial(): string {
+    if (this.emptyZmodLane && !this.spoolId) return ''
     return this.laneInfo.material
   }
 
@@ -190,6 +198,7 @@ export default class AfcCardUnitLaneBody extends Mixins(StateMixin, AfcMixin) {
   }
 
   get spoolFilamentName(): string | undefined {
+    if (this.emptyZmodLane && !this.spoolId) return undefined
     return this.laneInfo.filamentName
   }
 
@@ -236,6 +245,8 @@ export default class AfcCardUnitLaneBody extends Mixins(StateMixin, AfcMixin) {
     if (!dialog.show && this.spoolmanSelection) {
       this.spoolmanSelection = false
 
+      if (this.afcZmod && (!this.klippyReady || this.printerPrinting || !this.lane)) return
+
       if (dialog.switchToManualEntry) {
         this.$typedCommit('spoolman/setDialogState', {
           ...dialog,
@@ -246,13 +257,17 @@ export default class AfcCardUnitLaneBody extends Mixins(StateMixin, AfcMixin) {
         return
       }
 
-      if (dialog.selectedSpoolId !== this.spoolId) {
+      if (!dialog.spoolSelectionOnly && dialog.selectedSpoolId !== this.spoolId) {
         this.sendGcode(`SET_SPOOL_ID LANE=${this.name} SPOOL_ID=${dialog.selectedSpoolId ?? ''}`)
       }
     }
   }
 
   onFilamentClick() {
+    if (this.afcZmod && this.afcExistsSpoolman && (!this.klippyReady || this.printerPrinting)) {
+      return
+    }
+
     if (this.afcExistsSpoolman) {
       this.handleSelectSpool()
       return

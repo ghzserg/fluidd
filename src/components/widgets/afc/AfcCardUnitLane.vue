@@ -7,13 +7,18 @@
       v-if="!afcZmod"
       :name="name"
     />
-    <template v-if="laneReady">
-      <afc-card-unit-lane-body :name="name" />
-      <afc-card-unit-lane-actions :name="name" />
-    </template>
+    <afc-card-unit-lane-body
+      v-if="showLaneBody"
+      :name="name"
+    />
+    <afc-card-unit-lane-actions
+      v-if="laneReady"
+      :name="name"
+    />
     <afc-card-unit-lane-empty
       v-else
       :name="name"
+      :show-label="!showLaneBody"
     />
   </div>
 </template>
@@ -57,6 +62,10 @@ export default class AfcCardUnitLane extends Mixins(StateMixin, AfcMixin) {
 
   get laneReady(): boolean {
     return this.lane?.load === true && this.lane.prep === true
+  }
+
+  get showLaneBody(): boolean {
+    return this.laneReady || (this.afcZmod && this.afcExistsSpoolman && this.lane != null)
   }
 }
 </script>
