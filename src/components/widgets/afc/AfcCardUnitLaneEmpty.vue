@@ -6,7 +6,7 @@
         :class="{ 'pb-6': !prep, 'pt-3': !prep }"
       >
         <div
-          v-if="afcZmod"
+          v-if="afcZmod && showLabel"
           class="font-weight-bold"
         >
           {{ afcLaneLabel(name).toUpperCase() }}
@@ -51,6 +51,9 @@ import { encodeGcodeParamValue } from '@/util/gcode-helpers'
 export default class AfcCardUnitLaneEmpty extends Mixins(StateMixin, AfcMixin) {
   @Prop({ type: String, required: true })
   readonly name!: string
+
+  @Prop({ type: Boolean, default: true })
+  readonly showLabel!: boolean
 
   get lane(): Klipper.AfcLaneState | undefined {
     return this.getAfcLaneObject(this.name)
