@@ -84,7 +84,10 @@ export const actions = {
   /**
    * On server info
    */
-  async onServerInfo({ commit, dispatch, state, rootState }, payload: Moonraker.Server.InfoResponse) {
+  async onServerInfo(
+    { commit, dispatch, state, rootState },
+    payload: Moonraker.Server.InfoResponse
+  ) {
     const klippyStateChanged = payload.klippy_state !== state.info.klippy_state
 
     clearTimeout(retryTimeout)

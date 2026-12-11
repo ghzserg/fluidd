@@ -1,34 +1,32 @@
-import { SocketActions } from '@/api/socketActions'
-import { Globals } from '@/globals'
 import { isMoonrakerNotFoundError } from '@/util/is-socket-error'
-import { createState as createSocketState } from '../../socket/state'
-import type { RootState } from '../../types'
-import { actions } from '../actions'
 import { createState } from '../state'
 
-vi.mock('@/api/socketActions', () => ({
+const { SocketActions, retryDelay } = vi.hoisted(() => ({
   SocketActions: {
     printerInfo: vi.fn(async () => {}),
     printerObjectsList: vi.fn(async () => {}),
     serverInfo: vi.fn(async () => {})
-  }
+  },
+  retryDelay: 1000
 }))
+
+vi.mock('@/api/socketActions', () => ({ SocketActions }))
 
 vi.mock('@/globals', () => ({
   Globals: {
-    KLIPPY_RETRY_DELAY: 1000
+    KLIPPY_RETRY_DELAY: retryDelay
   }
 }))
 
 vi.mock('@/eventBus', () => ({ EventBus: {} }))
 vi.mock('@/plugins/i18n', () => ({ default: {} }))
 
-const createContext = (): Parameters<typeof actions.onServerInfo>[0] => {
+const createContext = () => {
   const state = createState()
 
   return {
     state,
-    rootState: { socket: { ...createSocketState(), status: 'ready' } } as RootState,
+    rootState: { socket: { status: 'ready' } },
     commit: vi.fn((mutation: string, payload: Moonraker.Server.InfoResponse) => {
       if (mutation === 'setServerInfo') state.info = payload
     }),
@@ -37,6 +35,17 @@ const createContext = (): Parameters<typeof actions.onServerInfo>[0] => {
     rootGetters: {}
   }
 }
+
+// Load the real actions without pulling the entire browser store into the Node type project.
+interface TestedActions {
+  onServerInfo(
+    context: ReturnType<typeof createContext>,
+    payload: Moonraker.Server.InfoResponse
+  ): Promise<void>
+  reset(context: ReturnType<typeof createContext>): Promise<void>
+}
+
+const { actions } = await vi.importActual<{ actions: TestedActions }>('../actions')
 
 const info = (klippyState: Moonraker.Server.KlippyState): Moonraker.Server.InfoResponse => ({
   ...createState().info,
@@ -72,7 +81,7 @@ describe('onServerInfo during Klippy restart', () => {
       suppressError: isMoonrakerNotFoundError
     })
 
-    await vi.advanceTimersByTimeAsync(Globals.KLIPPY_RETRY_DELAY)
+    await vi.advanceTimersByTimeAsync(retryDelay)
     expect(SocketActions.serverInfo).toHaveBeenCalledTimes(1)
 
     await actions.onServerInfo(context, info('ready'))
@@ -82,7 +91,7 @@ describe('onServerInfo during Klippy restart', () => {
     })
     expect(SocketActions.printerObjectsList).toHaveBeenCalledTimes(2)
 
-    await vi.advanceTimersByTimeAsync(Globals.KLIPPY_RETRY_DELAY)
+    await vi.advanceTimersByTimeAsync(retryDelay)
     expect(SocketActions.serverInfo).toHaveBeenCalledTimes(1)
   })
 
@@ -110,7 +119,7 @@ describe('onServerInfo during Klippy restart', () => {
 
     await actions.onServerInfo(context, info('startup'))
     await actions.reset(context)
-    await vi.advanceTimersByTimeAsync(Globals.KLIPPY_RETRY_DELAY)
+    await vi.advanceTimersByTimeAsync(retryDelay)
 
     expect(SocketActions.serverInfo).not.toHaveBeenCalled()
   })
@@ -120,7 +129,7 @@ describe('onServerInfo during Klippy restart', () => {
 
     await actions.onServerInfo(context, info('startup'))
     context.rootState.socket.status = 'connecting'
-    await vi.advanceTimersByTimeAsync(Globals.KLIPPY_RETRY_DELAY)
+    await vi.advanceTimersByTimeAsync(retryDelay)
 
     expect(SocketActions.serverInfo).not.toHaveBeenCalled()
   })
@@ -129,7 +138,7 @@ describe('onServerInfo during Klippy restart', () => {
     vi.mocked(SocketActions.serverInfo).mockRejectedValueOnce(new Error('Socket disconnected'))
 
     await actions.onServerInfo(createContext(), info('startup'))
-    await vi.advanceTimersByTimeAsync(Globals.KLIPPY_RETRY_DELAY)
+    await vi.advanceTimersByTimeAsync(retryDelay)
 
     expect(SocketActions.serverInfo).toHaveBeenCalledTimes(1)
   })
