@@ -9,7 +9,7 @@
     :crossorigin="crossorigin"
     :src="cameraVideoSource"
     @play="updateStatus('connected')"
-    @error="updateStatus('error')"
+    @error="handleVideoError"
   />
 </template>
 
@@ -19,17 +19,39 @@ import { Component, Mixins, Ref } from 'vue-property-decorator'
 import CameraMixin from '@/mixins/camera'
 
 @Component({})
-export default class IpstreamCamera extends Mixins(CameraMixin) {
+export default class HtmlVideoCamera extends Mixins(CameraMixin) {
   @Ref('streamingElement')
   readonly cameraVideo!: HTMLVideoElement
 
   cameraVideoSource = ''
+  playbackAbortController: AbortController | null = null
 
   get autoRaiseFrameEvent() {
     return false
   }
 
+  handleVideoError() {
+    if (this.isStreamingElementCleared()) {
+      return
+    }
+
+    consola.error(`[HtmlVideoCamera] video error "${this.camera.name}"`, this.cameraVideo.error)
+
+    this.updateStatus('error')
+
+    this.scheduleReconnect(this.reloadVideo, this.playbackAbortController?.signal)
+  }
+
+  // the source is unchanged, so reload it: setting the same `src` again would be a no-op
+  reloadVideo() {
+    this.updateStatus('connecting')
+
+    this.cameraVideo.load()
+  }
+
   startPlayback() {
+    this.playbackAbortController = new AbortController()
+
     try {
       this.updateStatus('connecting')
 
@@ -39,11 +61,14 @@ export default class IpstreamCamera extends Mixins(CameraMixin) {
 
       this.updateRawCameraUrl(url)
     } catch (e) {
-      consola.error(`[IpstreamCamera] failed to start playback "${this.camera.name}"`, e)
+      consola.error(`[HtmlVideoCamera] failed to start playback "${this.camera.name}"`, e)
     }
   }
 
   stopPlayback() {
+    this.playbackAbortController?.abort()
+    this.playbackAbortController = null
+
     this.updateStatus('disconnected')
     this.cameraVideoSource = ''
     this.cameraVideo.src = ''
