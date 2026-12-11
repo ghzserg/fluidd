@@ -119,6 +119,7 @@ app:
     ToolDock: "Docking Toolhead"
     Unloading: "Unloading"
     UnloadLane: "Unload Lane"
+    Unknown: "Unknown"
     UnselectTool: "Unselect Tool"
     Weight: "Weight"
     WeightRemaining: "{weight} g remaining"
@@ -339,7 +340,6 @@ app:
       forgot_password: Forgotten your password?
       go_to_file: Go to file
       heaters_off: Heaters off
-      job_queue: Job Queue
       load_all: Load all
       login: Login
       logout: Logout
@@ -368,7 +368,6 @@ app:
       restart_firmware: Firmware Restart
       restart_service: Restart %{service}
       restart_service_klipper: Restart Klipper
-      restart_service_moonraker: Restart Moonraker
       resume: Resume
       retract: Retract
       retry: Retry
@@ -779,7 +778,8 @@ app:
       mjpegstream: MJPEG Stream
       hlsstream: HLS Stream
       webrtc_camera_streamer: WebRTC (camera-streamer)
-      video: IP Camera
+      html_video: HTML Video
+      jmuxer_stream: Raw H.264 Stream (jMuxer)
       iframe: HTTP page
       uv4l_mjpeg_stream: UV4L-MJPEG Stream
       webrtc_go2rtc: WebRTC (go2rtc)
@@ -928,7 +928,6 @@ app:
         dialog automatically
     timer_options:
       absolute_file_position: Absolute file position
-      duration: Duration only
       filament: Filament
       file: File
       relative_file_position: Relative file position
@@ -1142,7 +1141,6 @@ app:
     error:
       newframe: Error taking timelapse frame
     label:
-      frames: '%{frames} frame | %{frames} frames'
       length: 'Estimated length: %{length}'
       frame: Frame | Frames
     title:

@@ -17,6 +17,7 @@ rules there are not repeated here.
 | [`.agents/html-rendering.md`](.agents/html-rendering.md) | `v-safe-html`, sanitizing, `html-helpers.ts`, `ConsoleItem`, `AppNamed*` controls                       |
 | [`.agents/sandboxed-eval.md`](.agents/sandboxed-eval.md) | `sandboxedEval`, diagnostics collectors, running user JavaScript                                        |
 | [`.agents/history.md`](.agents/history.md)               | `src/store/history/`, `JobHistory`, CSV export                                                          |
+| [`.agents/cameras.md`](.agents/cameras.md)               | `src/components/widgets/camera/`, `src/mixins/camera.ts`, camera settings, `Moonraker.Webcam.Service`   |
 | [`.agents/i18n.md`](.agents/i18n.md)                     | `src/plugins/i18n.ts`, Vuetify locales, `SupportedLocales`                                              |
 | [`.agents/testing.md`](.agents/testing.md)               | Specs needing jsdom, `location`, `fetch` stubs; `vitest.config.ts`, `tests/unit/setup.ts`               |
 | [`.agents/toolchain.md`](.agents/toolchain.md)           | `package.json`, `pnpm-workspace.yaml`, Vite/Vitest/TS/oxlint/oxfmt/ESLint config, dependency versions   |
@@ -202,8 +203,13 @@ pnpm run test           # Vitest unit tests
 
 ## Common Gotchas
 
-- SCSS deprecation warnings silenced: `import`, `global-builtin`, `slash-div`, `if-function`
-- `@/scss/variables` auto-injected into all SCSS/Sass files via Vite config
+- SCSS deprecation warnings silenced: `import`, `global-builtin`, `slash-div`, `if-function` —
+  still needed because Vuetify 2's Sass emits them (`quietDeps` doesn't catch it). Our own styles
+  must not: use `map.get`, `math.div`, `color.channel`, never `map-get`, `/` division, `alpha()`
+- `@use "sass:color"`, `@use "sass:map"` and `@import "@/scss/variables"` auto-injected into every
+  SCSS/Sass entry file (SFC styles, `global.scss`) via Vite `additionalData`. Partials pulled in by
+  `@import` (e.g. `src/scss/*.scss` from `global.scss`) don't see the importer's `@use` — add their
+  own `@use 'sass:map'` etc.
 - Strict Vuex mode enabled only in dev (`strict: import.meta.env.DEV`)
 - **SVG files auto-optimized on commit** — the pre-commit hook (lint-staged, `lint-staged.config.ts`) runs SVGO on staged `.svg`, `.vue`, `src/globals.ts` and `src/plugins/afcIcons.ts` files
 - **`VUE_` env prefix required** — only env vars prefixed `VUE_` are exposed to app code via `import.meta.env` (Vite `envPrefix`)
