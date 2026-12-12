@@ -319,11 +319,7 @@ export const actions = {
       )
       clearTimeout(retryTimeout)
       retryTimeout = setTimeout(() => {
-        if (state.status === 'ready' || state.status === 'identifying') {
-          SocketActions.serverInfo().catch(error => {
-            consola.debug('Error retrying server info', error)
-          })
-        }
+        SocketActions.serverInfo()
       }, Globals.KLIPPY_RETRY_DELAY)
     }
   },
@@ -370,28 +366,18 @@ export const actions = {
 
     dispatch('extensions/onKlippyStateChanged', undefined, { root: true })
 
-    await SocketActions.serverInfo().catch(error => {
-      consola.debug('Error requesting server info after Klippy disconnect', error)
-    })
+    SocketActions.serverInfo()
   },
 
   /**
    * This is fired when, for example - an estop is emitted.
    */
   async notifyKlippyShutdown() {
-    await SocketActions.serverInfo().catch(error => {
-      consola.debug('Error requesting server info after Klippy shutdown', error)
-    })
+    SocketActions.serverInfo()
   },
 
-  async notifyKlippyReady({ rootState }) {
+  async notifyKlippyReady() {
     consola.debug('Klippy Ready')
-
-    if (rootState.server.info.klippy_state !== 'ready') {
-      await SocketActions.serverInfo().catch(error => {
-        consola.debug('Error requesting server info after Klippy ready', error)
-      })
-    }
   },
 
   async notifyFilelistChanged(

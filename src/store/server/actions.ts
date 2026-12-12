@@ -1,4 +1,3 @@
-import { consola } from 'consola'
 import { gte, valid } from 'semver'
 import Vue from 'vue'
 import type { ActionTree } from 'vuex'
@@ -12,31 +11,7 @@ import type { AppPushNotification } from '../notifications/types'
 import type { RootState } from '../types'
 import type { Peripherals, ServerState } from './types'
 
-let retryTimeout: ReturnType<typeof setTimeout> | undefined
-
-const scheduleServerInfoRetry = (rootState: RootState) => {
-  clearTimeout(retryTimeout)
-
-  const timeout = setTimeout(async () => {
-    if (rootState.socket.status !== 'ready' && rootState.socket.status !== 'identifying') {
-      if (retryTimeout === timeout) retryTimeout = undefined
-      return
-    }
-
-    try {
-      await SocketActions.serverInfo()
-    } catch (error) {
-      consola.debug('Error retrying server info', error)
-
-      // A newer response or a full reset may have cancelled this retry.
-      if (retryTimeout === timeout) {
-        scheduleServerInfoRetry(rootState)
-      }
-    }
-  }, Globals.KLIPPY_RETRY_DELAY)
-
-  retryTimeout = timeout
-}
+let retryTimeout: ReturnType<typeof setTimeout>
 
 export const actions = {
   /**
@@ -44,18 +19,11 @@ export const actions = {
    */
   async reset({ commit }) {
     clearTimeout(retryTimeout)
-    retryTimeout = undefined
     commit('setReset')
   },
 
-  async resetKlippy({ commit, rootState }) {
+  async resetKlippy({ commit }) {
     commit('setResetKlippy')
-
-    // Klippy can restart without losing the Moonraker connection.
-    // Keep recovery active even if the restart or immediate refresh fails.
-    if (retryTimeout === undefined) {
-      scheduleServerInfoRetry(rootState)
-    }
   },
 
   /**
@@ -114,36 +82,30 @@ export const actions = {
   /**
    * On server info
    */
-  async onServerInfo(
-    { commit, dispatch, state, rootState },
-    payload: Moonraker.Server.InfoResponse
-  ) {
+  async onServerInfo({ commit, dispatch, state }, payload: Moonraker.Server.InfoResponse) {
     const klippyStateChanged = payload.klippy_state !== state.info.klippy_state
 
     clearTimeout(retryTimeout)
-    retryTimeout = undefined
 
     if (payload.klippy_connected) {
-      // Klippy can be connected before Moonraker registers its RPC methods.
+      // Klippy can be connected before Moonraker registers its RPC methods. The state
+      // is still `disconnected` right after connecting, and then moves to `startup`.
       const options = {
-        suppressError: payload.klippy_state === 'startup' ? isMoonrakerNotFoundError : undefined
+        suppressError:
+          payload.klippy_state === 'disconnected' || payload.klippy_state === 'startup'
+            ? isMoonrakerNotFoundError
+            : undefined
       }
 
-      SocketActions.printerInfo(options).catch(error => {
-        consola.debug('Error requesting printer info', error)
-      })
+      SocketActions.printerInfo(options)
 
       if (klippyStateChanged) {
-        SocketActions.printerObjectsList(options).catch(error => {
-          consola.debug('Error requesting printer objects', error)
-        })
+        SocketActions.printerObjectsList(options)
       }
     }
 
     if (payload.components.length > 0 && state.info.components.length === 0) {
-      dispatch('initComponents', payload).catch(error => {
-        consola.debug('Error initializing Moonraker components', error)
-      })
+      dispatch('initComponents', payload)
     }
 
     commit('setServerInfo', payload)
@@ -155,7 +117,9 @@ export const actions = {
     dispatch('checkMoonrakerMinVersion')
 
     if (payload.klippy_state !== 'ready') {
-      scheduleServerInfoRetry(rootState)
+      retryTimeout = setTimeout(() => {
+        SocketActions.serverInfo()
+      }, Globals.KLIPPY_RETRY_DELAY)
     }
   },
 
