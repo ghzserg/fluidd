@@ -124,9 +124,13 @@ export const actions = {
     retryTimeout = undefined
 
     if (payload.klippy_connected) {
-      // Klippy can be connected before Moonraker registers its RPC methods.
+      // Klippy can be connected before Moonraker registers its RPC methods. The state
+      // is still `disconnected` right after connecting, and then moves to `startup`.
       const options = {
-        suppressError: payload.klippy_state === 'startup' ? isMoonrakerNotFoundError : undefined
+        suppressError:
+          payload.klippy_state === 'disconnected' || payload.klippy_state === 'startup'
+            ? isMoonrakerNotFoundError
+            : undefined
       }
 
       SocketActions.printerInfo(options).catch(error => {
