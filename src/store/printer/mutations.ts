@@ -24,6 +24,10 @@ export const mutations = {
     state.screwsTiltAdjustDialogOpen = payload
   },
 
+  setProbeAccuracyDialogOpen(state, payload: boolean) {
+    state.probeAccuracyDialogOpen = payload
+  },
+
   setForceMoveEnabled(state, payload: boolean) {
     state.forceMoveEnabled = payload
   },
@@ -52,6 +56,16 @@ export const mutations = {
     screwsTiltAdjust.error = false
     screwsTiltAdjust.max_deviation = null
     screwsTiltAdjust.results = Object.freeze({})
+  },
+
+  setClearProbeAccuracy(state) {
+    const probeAccuracy = state.printer.probe_accuracy
+
+    if (probeAccuracy == null) {
+      return
+    }
+
+    probeAccuracy.samples = []
   },
 
   setLastCpuSample(state, payload: CpuSample | null) {
