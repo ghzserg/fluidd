@@ -149,6 +149,7 @@ export interface BedScrewsScrew {
   key: string
   name: string
   prettyName: string
+  hasFineAdjust: boolean
   x: number
   y: number
 }
