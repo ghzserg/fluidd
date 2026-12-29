@@ -65,14 +65,28 @@
 
 <script lang="ts">
 import { Debounce } from 'vue-debounce-decorator'
-import { Component, Mixins, VModel, Watch } from 'vue-property-decorator'
+import { Component, VModel, Vue, Watch } from 'vue-property-decorator'
 import { Globals } from '@/globals'
-import StateMixin from '@/mixins/state'
 import diagnoseHttpEndpoint from '@/util/http-endpoint-diagnostics'
 import webSocketWrapper from '@/util/web-socket-wrapper'
 
+const isMoonrakerResponse = async (response: Response) => {
+  if (!response.ok) return false
+
+  const body: unknown = await response.json()
+
+  return (
+    typeof body === 'object' &&
+    body !== null &&
+    'result' in body &&
+    typeof body.result === 'object' &&
+    body.result !== null &&
+    !Array.isArray(body.result)
+  )
+}
+
 @Component({})
-export default class AddInstanceDialog extends Mixins(StateMixin) {
+export default class AddInstanceDialog extends Vue {
   @VModel({ type: Boolean })
   open?: boolean
 
@@ -99,7 +113,6 @@ export default class AddInstanceDialog extends Mixins(StateMixin) {
     return true
   }
 
-  timer = 0
   url = ''
 
   abortController?: AbortController = undefined
@@ -126,9 +139,6 @@ export default class AddInstanceDialog extends Mixins(StateMixin) {
       this.status = 'verifying'
 
       const { apiUrl, socketUrl } = this.$filters.getApiUrls(value)
-
-      // Cancel any in-flight probe before starting a new one.
-      this.abortController?.abort()
 
       this.abortController = new AbortController()
       const { signal } = this.abortController
@@ -161,7 +171,9 @@ export default class AddInstanceDialog extends Mixins(StateMixin) {
   async diagnoseError(apiUrl: string, wsMessage: string, signal: AbortSignal) {
     const diagnostic = await diagnoseHttpEndpoint(apiUrl, {
       timeout: 3000,
-      signal
+      signal,
+      probePath: '/access/info',
+      isExpectedResponse: isMoonrakerResponse
     })
 
     if (signal.aborted) return
@@ -180,6 +192,18 @@ export default class AddInstanceDialog extends Mixins(StateMixin) {
 
       case 'reachable':
         this.error = this.$t('app.endpoint.error.websocket_failed').toString()
+        break
+
+      case 'auth-proxy':
+        this.error = this.$t('app.endpoint.error.auth_proxy').toString()
+        break
+
+      case 'host-not-allowed':
+        this.error = this.$t('app.endpoint.error.host_not_allowed').toString()
+        break
+
+      case 'unexpected-response':
+        this.error = this.$t('app.endpoint.error.not_moonraker').toString()
         break
 
       case 'unreachable':

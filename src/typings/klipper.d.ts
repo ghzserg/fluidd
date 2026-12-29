@@ -53,7 +53,7 @@ declare namespace Klipper {
 
       fan: FanState
 
-      [key: `${'heater_fan' | 'controller_fan'} ${string}`]: FanState
+      [key: `${'heater_fan' | 'controller_fan' | 'fan_generic'} ${string}`]: FanState
 
       [key: `filament_switch_sensor ${string}`]: FilamentSwitchSensorState
 
@@ -109,6 +109,8 @@ declare namespace Klipper {
 
       query_endstops: QueryEndstopsState
 
+      save_variables: SaveVariablesState
+
       screws_tilt_adjust: ScrewsTiltAdjustState
 
       [key: `servo ${string}`]: ServoState
@@ -118,7 +120,7 @@ declare namespace Klipper {
       stepper_enable: StepperEnableState
 
       [
-        key: `${'aht10' | 'aht1x' | 'aht2x' | 'aht3x' | 'bme280' | 'htu21d' | 'sht3x' | 'lm75' | 'temperature_host' | 'temperature_combined'} ${string}`
+        key: `${'aht10' | 'aht1x' | 'aht2x' | 'aht3x' | 'bme280' | 'htu21d' | 'sgp40' | 'sht3x' | 'lm75' | 'temperature_host' | 'temperature_combined'} ${string}`
       ]: TemperatureSensor2State
 
       [key: `temperature_fan ${string}`]: TemperatureFanState
@@ -140,6 +142,8 @@ declare namespace Klipper {
       load_cell: LoadCellState
 
       [key: `load_cell ${string}`]: LoadCellState
+
+      load_cell_probe: LoadCellProbeState
 
       // These keys are for kalico modules
 
@@ -454,8 +458,8 @@ declare namespace Klipper {
 
   export interface ProbeState {
     name?: string
-    last_query: number
-    last_z_result?: number
+    last_query: number | boolean
+    last_z_result?: number | null
     last_probe_position?: Coord
   }
 
@@ -473,6 +477,10 @@ declare namespace Klipper {
 
   export interface QueryEndstopsState {
     last_query: Record<string, number>
+  }
+
+  export interface SaveVariablesState {
+    variables: Record<string, any>
   }
 
   export interface ScrewsTiltAdjustState {
@@ -506,6 +514,8 @@ declare namespace Klipper {
     humidity?: number
     pressure?: number
     gas?: number
+    volatile_organic_compounds?: number
+    raw_signal?: number
   }
 
   export interface TemperatureFanState extends FanState {
@@ -574,6 +584,13 @@ declare namespace Klipper {
     force_g?: number
     min_force_g?: number
     max_force_g?: number
+    errors?: number
+    overflows?: number
+    sample_rate?: number
+  }
+
+  export interface LoadCellProbeState extends LoadCellState, Partial<ProbeState> {
+    is_last_tap_valid: boolean
   }
 
   export interface KalicoBelayState {
@@ -932,6 +949,8 @@ declare namespace Klipper {
 
       fan: FanSettings
 
+      [key: `fan_generic ${Lowercase<string>}`]: FanSettings
+
       [key: `heater_fan ${Lowercase<string>}`]: HeaterFanSettings
 
       [key: `controller_fan ${Lowercase<string>}`]: ControllerFanSettings
@@ -951,6 +970,8 @@ declare namespace Klipper {
       axis_twist_compensation: AxisTwistCompensationSettings
 
       safe_z_home: SafeZHomeSettings
+
+      save_variables: SaveVariablesSettings
 
       z_tilt: ZTiltSettings
 
@@ -1015,6 +1036,8 @@ declare namespace Klipper {
       load_cell: LoadCellSettings
 
       [key: `load_cell ${Lowercase<string>}`]: LoadCellSettings
+
+      load_cell_probe: LoadCellProbeSettings
 
       [key: `static_pwm_clock ${Lowercase<string>}`]: StaticPwmClockSettings
 
@@ -1104,6 +1127,7 @@ declare namespace Klipper {
     bme280: 'BME280'
     aht10: 'AHT10' | 'AHT1X' | 'AHT2X' | 'AHT3X'
     htu21d: 'HTU21D' | 'SI7013' | 'SI7020' | 'SI7021' | 'SHT21'
+    sgp40: 'SGP40'
     sht3x: 'SHT3X'
     lm75: 'LM75'
     temperature_mcu: 'temperature_mcu'
@@ -1170,7 +1194,8 @@ declare namespace Klipper {
   export interface FanSettings {
     max_power: number
     kick_start_time: number
-    off_below: number
+    off_below?: number
+    min_power?: number
     cycle_time: number
     hardware_pwm: boolean
     shutdown_speed: number
@@ -1182,7 +1207,8 @@ declare namespace Klipper {
     heater_temp: number
     max_power: number
     kick_start_time: number
-    off_below: number
+    off_below?: number
+    min_power?: number
     cycle_time: number
     hardware_pwm: boolean
     shutdown_speed: number
@@ -1193,7 +1219,8 @@ declare namespace Klipper {
   export interface ControllerFanSettings {
     max_power: number
     kick_start_time: number
-    off_below: number
+    off_below?: number
+    min_power?: number
     cycle_time: number
     hardware_pwm: boolean
     shutdown_speed: number
@@ -1333,6 +1360,10 @@ declare namespace Klipper {
     probe_height: number
   }
 
+  export interface SaveVariablesSettings {
+    filename: string
+  }
+
   export interface ScrewsTiltAdjustSettings {
     [key: `screw${number}`]: [number, number] | undefined
     [key: `screw${number}_name`]: string | undefined
@@ -1468,9 +1499,17 @@ declare namespace Klipper {
   export interface ProbeEddyCurrentSettings extends CommonI2cSettingsBase {
     sensor_type: 'ldc1612'
     reg_drive_current: number
+    calibrate?: string
+    frequency?: number
+    max_sensor_hz?: number
+    intb_pin?: string
     x_offset: number
     y_offset: number
-    z_offset: number
+    /** @deprecated Renamed to `descend_z` */
+    z_offset?: number
+    descend_z?: number
+    tap_z_offset?: number
+    tap_threshold?: number
     speed: number
     lift_speed: number
     samples: number
@@ -1574,7 +1613,7 @@ declare namespace Klipper {
   }
 
   export interface LoadCellSettings extends CommonSpiSettingsBase {
-    sensor_type: 'hx711' | 'hx717' | 'ads1220'
+    sensor_type: 'hx711' | 'hx717' | 'ads1220' | 'cs1237' | 'ads131m02' | 'ads131m04'
     counts_per_gram?: number
     reference_tare_counts?: number
     sensor_orientation: 'normal' | 'inverted'
@@ -1582,11 +1621,39 @@ declare namespace Klipper {
     sclk_pin?: string
     cs_pin?: string
     data_ready_pin?: string
-    sample_rate?: number
-    gain?: string
+    sample_rate?: number | string
+    gain?: number | string
     pga_bypass?: boolean
     input_mux?: string
     vref?: string
+    reference_output?: boolean
+    adc_channel?: number
+    clock_freq?: number
+    pwm_clock?: string
+    enable_global_chop?: boolean
+    global_chop_delay?: number
+  }
+
+  export interface LoadCellProbeSettings extends LoadCellSettings {
+    force_safety_limit: number
+    trigger_force: number
+    drift_filter_cutoff_frequency?: number
+    drift_filter_delay: number
+    buzz_filter_cutoff_frequency?: number
+    buzz_filter_delay: number
+    notch_filter_frequencies: number[]
+    notch_filter_quality: number
+    tare_time: number
+    x_offset: number
+    y_offset: number
+    z_offset: number
+    speed: number
+    lift_speed: number
+    samples: number
+    sample_retract_dist: number
+    samples_result: string
+    samples_tolerance: number
+    samples_tolerance_retries: number
   }
 
   export interface StaticPwmClockSettings {

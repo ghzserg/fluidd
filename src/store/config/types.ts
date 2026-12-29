@@ -134,6 +134,7 @@ export interface GeneralConfig {
   showRelativeHumidity: boolean
   showBarometricPressure: boolean
   showGasResistance: boolean
+  showVocIndex: boolean
   showSaveConfigAndRestart: boolean
   showUploadAndPrint: boolean
   flipConsoleLayout: boolean
@@ -201,6 +202,7 @@ export interface EditorConfig {
   autoEditExtensions: string[]
   restoreViewState: RestoreViewState
   codeLens: boolean
+  rulers: number[]
   klipperSaveAndRestartAction: KlipperSaveAndRestartAction
 }
 
@@ -294,4 +296,5 @@ export interface FileSystemConfig {
   activeFilters: Record<string, FileFilterType[]>
   sortBy: Record<string, string | null>
   sortDesc: Record<string, boolean | null>
+  itemsPerPage: number
 }

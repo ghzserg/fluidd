@@ -181,6 +181,10 @@ app:
         <kbd>&uarr;</kbd> and <kbd>&darr;</kbd> for history
   endpoint:
     error:
+      auth_proxy: >-
+        An authentication proxy in front of this printer is asking you to sign
+        in. Sign in through the proxy, for example by reloading this page or
+        opening the printer's address in a new tab, then add the printer again.
       cant_connect: >-
         Something went wrong, and fluidd can't reach the destination. Are you
         sure this is the correct address?
@@ -188,10 +192,18 @@ app:
       cors_note: >-
         This may mean you need to modify your Moonraker configuration. Please see
         the documentation on multi printer setups <a href="%{url}" target="_blank">here</a>
+      host_not_allowed: >-
+        Moonraker doesn't allow connections through this address. Add its host
+        to allowed_hosts in the [authorization] section of moonraker.conf, then
+        restart Moonraker.
       mixed_content: >-
         Fluidd is served over HTTPS but this address uses HTTP. Browsers block
         mixed (insecure) connections. Use an HTTPS/secure address, or open
         Fluidd over HTTP.
+      not_moonraker: >-
+        This address answered, but not as Moonraker. Check the address, or that
+        your reverse proxy forwards Moonraker's paths, such as /websocket and
+        /access, to it.
       websocket_failed: >-
         The server responded over HTTP but the WebSocket connection failed. If
         you are behind a reverse proxy, make sure it is configured to upgrade
@@ -391,6 +403,7 @@ app:
       set_default_layout: Save As Default
       shutdown: Shutdown
       snooze: Snooze
+      socket_reauthenticate: Sign in again
       socket_reconnect: Re-Connect
       socket_refresh: Force refresh
       socket_retry_now: Retry now
@@ -479,6 +492,7 @@ app:
       moonraker: Moonraker
       name: Name
       new_password: New password
+      repeat_password: Repeat password
       no_data: No data
       no_notifications: No notifications
       'on': 'On'
@@ -578,6 +592,7 @@ app:
         max: Max %{max}
         min: Min %{min}
         min_or_0: Min %{min} or 0
+        password_mismatch: Passwords do not match
         password_username: Cannot match username
         required: Required
         invalid_aspect: Invalid Aspect Ratio
@@ -598,6 +613,8 @@ app:
         confirm_load_bedmesh_profile: The printer is currently busy. Are you
           sure you want to load profile %{name}?
         confirm_reboot_host: Are you sure? This will reboot your host system.
+        confirm_refresh_api_key: Are you sure? This will replace the current API
+          key, and any app or slicer using it will stop working until updated.
         confirm_remove_camera: Are you sure you want to remove the camera
           %{name}?
         confirm_remove_console_filter: Are you sure you want to remove the
@@ -650,6 +667,7 @@ app:
         height: Height
         last_printed: Last printed
         layer_height: Layer height
+        metadata_errors: Metadata errors
         mmu_print: MMU print
         modified: Modified
         name: Name
@@ -839,6 +857,7 @@ app:
       dotted: Dotted
       draw_background: Draw Background
       draw_origin: Draw origin
+      editor_rulers: Show rulers at columns
       enable: Enable
       enable_diagnostics: Enable diagnostics
       enable_notifications: Enable notifications
@@ -855,6 +874,7 @@ app:
       fps_target: FPS Target
       fps_idle_target: FPS Target when not in focus
       height: Height
+      hide_fps_counter: Hide FPS counter
       hide_single_part_bounding_box: Hide part bounding box when printing a
         single part
       gcode_coords: Use GCode Coordinates
@@ -905,6 +925,7 @@ app:
       show_save_config_and_restart: Save Config and Restart button in top
         navigation
       show_upload_and_print: Show Upload and Print button in top navigation
+      show_voc_index: Show VOC index
       solid: Solid
       starts_with: Starts with
       theme_preset: Community preset
@@ -986,7 +1007,10 @@ app:
       warn_on_stepper_driver_overheating: Trinamic drivers only
   socket:
     msg:
+      auth_proxy_login: Your authentication proxy session has expired or was refused. Sign in
+        again to continue.
       connecting: Connecting to Moonraker...
+      host_not_allowed: Host not allowed by Moonraker. Check allowed_hosts in moonraker.conf.
       no_connection: No Moonraker connection. Please check Moonraker status and
         / or refresh.
       retrying_in: Unable to connect to Moonraker. Retrying in {seconds} seconds...
@@ -1270,6 +1294,9 @@ app:
         To get started, please select a spool.
       not_connected: Spoolman server not available.
       live_updates:
+        auth_proxy: >-
+          Live updates from Spoolman aren't working. An authentication proxy
+          in front of Spoolman is asking you to sign in.
         cors: >-
           Live updates from Spoolman aren't working. Spoolman is blocking
           Fluidd's browser origin - check your Spoolman configuration to

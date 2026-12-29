@@ -66,6 +66,7 @@
       <app-btn
         color="primary"
         type="submit"
+        :loading="starting"
       >
         {{ $t('app.general.btn.print') }}
       </app-btn>
@@ -75,16 +76,15 @@
 
 <script lang="ts">
 import { Component, Mixins, Watch } from 'vue-property-decorator'
-import { SocketActions } from '@/api/socketActions'
 import { EventBus } from '@/eventBus'
 import AfcMixin from '@/mixins/afc'
 import FilesMixin from '@/mixins/files'
+import PrintStartMixin from '@/mixins/print-start'
 import StateMixin from '@/mixins/state'
 import type { AppFileWithMeta } from '@/store/files/types'
 import { autoMap, type AutoMapLane, type AutoMapTool } from '@/util/afc-auto-map'
 import { encodeGcodeParamValue } from '@/util/gcode-helpers'
 import getFilePaths from '@/util/get-file-paths'
-import { isMoonrakerNotFoundError } from '@/util/is-socket-error'
 
 @Component({
   components: {
@@ -92,7 +92,15 @@ import { isMoonrakerNotFoundError } from '@/util/is-socket-error'
     AfcPrintStartDialogZmod: () => import('./AfcPrintStartDialogZmod.vue')
   }
 })
-export default class AfcPrintStartDialog extends Mixins(StateMixin, AfcMixin, FilesMixin) {
+export default class AfcPrintStartDialog extends Mixins(
+  StateMixin,
+  AfcMixin,
+  FilesMixin,
+  PrintStartMixin
+) {
+  starting = false
+  abortController = new AbortController()
+
   get open(): boolean {
     return this.$typedState.afc.dialog.show
   }
@@ -240,12 +248,22 @@ export default class AfcPrintStartDialog extends Mixins(StateMixin, AfcMixin, Fi
     return slots.join(',')
   }
 
-  handlePrint() {
-    if (this.filename) {
-      SocketActions.printerPrintStart(this.filename, undefined, this.zmodTools)
+  async handlePrint() {
+    if (this.starting) return
 
-      if (this.$route.name !== 'home') {
-        this.$router.push({ name: 'home' })
+    if (this.filename) {
+      const { signal } = this.abortController
+
+      this.starting = true
+
+      try {
+        await this.startPrint(this.filename, signal, this.zmodTools)
+      } catch (error) {
+        if (signal.aborted) return
+
+        throw error
+      } finally {
+        this.starting = false
       }
     }
     this.open = false
@@ -253,8 +271,10 @@ export default class AfcPrintStartDialog extends Mixins(StateMixin, AfcMixin, Fi
 
   @Watch('open')
   onOpenChange(val: boolean) {
-    if (val && this.filename && this.currentFile == null) {
-      SocketActions.serverFilesMetadata(this.filename, { suppressError: isMoonrakerNotFoundError })
+    if (!val) {
+      // Stop waiting for a pending print start
+      this.abortController.abort()
+      this.abortController = new AbortController()
     }
   }
 }
