@@ -71,6 +71,8 @@ can be configured individually with:
 - **FPS target** — the frame rate to aim for, shown for **MJPEG Adaptive**
   and **Raw H.264 Stream (jMuxer)**. MJPEG Adaptive also has a separate,
   usually lower, target for when the browser window is not in focus.
+- **Hide FPS counter** — hide the frame rate shown over the video. Not
+  available for **UV4L-MJPEG Stream** and **HTTP Page**, which never show it.
 - **Aspect ratio** — shown for **HTTP Page** only, as a web page has no size
   of its own. Use `width:height` or `width/height`, for example `16:9`.
 
@@ -122,6 +124,17 @@ Refer to each project's documentation for setup instructions.
   configured address and port.
 - If using MJPEG with Crowsnest, confirm Crowsnest is active by checking the
   service status on the [System page](system-and-notifications.md).
+
+### Password-protected cameras
+
+If your camera is password-protected, and its type is **MJPEG Stream**,
+**WebRTC (camera-streamer)** or **WebRTC (MediaMTX)**,
+put the credentials in the stream URL (`https://user:pass@host/stream`).
+
+If the camera is on a different scheme, host or port than Fluidd, its server
+must also send CORS headers: allow Fluidd's origin and the `Authorization`
+header, and answer `OPTIONS` requests without asking for credentials. If you
+cannot change the server, try **UV4L-MJPEG Stream**, which does not need CORS.
 
 ### Camera feed drops or freezes
 
